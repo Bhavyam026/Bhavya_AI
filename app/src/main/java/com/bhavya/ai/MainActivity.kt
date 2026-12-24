@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.bhavya.ai.data.local.AppPreferences
+import com.bhavya.ai.utils.CommandParser
 import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
@@ -24,6 +25,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var assistantName: EditText
     private lateinit var wakePhrase: EditText
     private lateinit var preferences: AppPreferences
+    private var ttsReady = false
     private val requestAudio = 101
     private val requestSpeech = 102
 
@@ -57,7 +59,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setOnClickListener { startListening() }
         }
         status = TextView(this).apply {
-            text = "Tap Speak to use your phone's speech recognition."
+            text = "Tap Speak and try: What time is it? / Open Chrome / Set alarm for 5 PM."
             textSize = 16f
         }
 
@@ -90,7 +92,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         preferences.setAssistantName(name)
         preferences.setWakePhrase(phrase)
-        status.text = "Preferences saved. The wake phrase is stored, but always-on listening is not available yet."
+        status.text = "Preferences saved. Always-on wake-word detection is not active yet."
         Toast.makeText(this, "Assistant preferences saved.", Toast.LENGTH_SHORT).show()
         updatePreview()
     }
@@ -109,6 +111,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             startActivityForResult(intent, requestSpeech)
         } catch (_: Exception) {
             status.text = "Speech recognition is not available on this device."
+            speakToUser("Speech recognition is not available.")
         }
     }
 
@@ -117,12 +120,28 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == requestSpeech && resultCode == RESULT_OK) {
             val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            status.text = if (spoken.isBlank()) "I didn't catch that." else "You said: $spoken"
-            if (spoken.isNotBlank()) {
+            if (spoken.isBlank()) {
+                status.text = "I didn't catch that."
+                speakToUser("I didn't catch that. Please try again.")
+                return
+            }
+
+            status.text = "You said: $spoken"
+            val handled = CommandParser.parseAndExecute(this, spoken, ::speakToUser)
+            if (!handled) {
                 val name = preferences.getAssistantName()
-                tts.speak("Hello, I am $name. You said $spoken", TextToSpeech.QUEUE_FLUSH, null, "reply")
+                speakToUser("I heard you say $spoken, but I don't know that command yet. $name is still learning.")
+                status.append("\nCommand not supported yet.")
             }
         }
+    }
+
+    private fun speakToUser(message: String) {
+        if (!ttsReady) {
+            status.text = "$message (Text-to-speech is not ready yet.)"
+            return
+        }
+        tts.speak(message, TextToSpeech.QUEUE_FLUSH, null, "bhavya_reply")
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -132,7 +151,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onInit(statusCode: Int) {
-        if (::status.isInitialized && statusCode != TextToSpeech.SUCCESS) status.text = "Text-to-speech is unavailable."
+        ttsReady = statusCode == TextToSpeech.SUCCESS
+        if (ttsReady) {
+            val result = tts.setLanguage(Locale.getDefault())
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts.setLanguage(Locale.US)
+            }
+        } else if (::status.isInitialized) {
+            status.text = "Text-to-speech is unavailable."
+        }
     }
 
     override fun onDestroy() {
