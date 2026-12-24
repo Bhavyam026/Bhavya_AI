@@ -31,10 +31,8 @@ jobs:
             echo "::error::Android sdkmanager was not found under $SDK_ROOT/cmdline-tools"
             exit 1
           fi
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || {
-            status=$?
-            if [ "$status" -ne 141 ]; then exit "$status"; fi
-          }
+          # Use a finite input stream; `yes` can exit with SIGPIPE after sdkmanager finishes.
+          printf 'y\n%.0s' {1..100} | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
