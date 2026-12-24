@@ -24,3 +24,14 @@ android {
         jvmTarget = "17"
     }
 }
+
+dependencies {
+    // Offline speech recognition engine for the upcoming wake-phrase service.
+    implementation("com.alphacephei:vosk-android:0.3.45")
+
+    // Async model setup and audio-processing lifecycle.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
+    // Android notification compatibility helpers for the foreground service.
+    implementation("androidx.core:core-ktx:1.15.0")
+}
