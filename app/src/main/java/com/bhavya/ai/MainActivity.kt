@@ -17,6 +17,7 @@ import android.widget.Toast
 import com.bhavya.ai.data.local.AppPreferences
 import com.bhavya.ai.utils.CommandParser
 import com.bhavya.ai.utils.VoskModelManager
+import com.bhavya.ai.utils.WakeWordMatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -148,11 +149,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
 
             status.text = "You said: $spoken"
-            val handled = CommandParser.parseAndExecute(this, spoken, ::speakToUser)
+
+            val assistantName = preferences.getAssistantName()
+            val command = WakeWordMatcher.extractCommand(
+                spoken,
+                preferences.getWakePhrase(),
+                assistantName
+            )
+
+            if (command == null) {
+                status.append("\nWake phrase not detected. Start your request with: ${preferences.getWakePhrase()}")
+                speakToUser("Please start with ${preferences.getWakePhrase()}.")
+                return
+            }
+
+            if (command.isBlank()) {
+                status.append("\nWake phrase detected. Please tap Speak again and say your command.")
+                speakToUser("I'm listening. Please say your command.")
+                return
+            }
+
+            val handled = CommandParser.parseAndExecute(this, command, ::speakToUser)
             if (!handled) {
-                val name = preferences.getAssistantName()
-                speakToUser("I heard you say $spoken, but I don't know that command yet. $name is still learning.")
-                status.append("\nCommand not supported yet.")
+                speakToUser("I heard $command, but I don't know that command yet. $assistantName is still learning.")
+                status.append("\nWake phrase detected, but the command is not supported yet.")
             }
         }
     }
