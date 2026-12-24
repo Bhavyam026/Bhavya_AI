@@ -47,9 +47,7 @@ object VoskModelManager {
             val extractedModel = findModelRoot(stagingDir)
                 ?: throw IllegalStateException("The downloaded archive does not contain a Vosk model.")
 
-            if (!extractedModel.copyRecursively(modelDir, overwrite = true)) {
-                throw IllegalStateException("Could not move extracted model into app storage.")
-            }
+            extractedModel.copyRecursively(modelDir, overwrite = true)
 
             if (!isValidModel(modelDir)) {
                 throw IllegalStateException("Vosk could not open the downloaded model.")
