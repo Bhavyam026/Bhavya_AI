@@ -90,6 +90,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         assistantName.addTextChangedListener(watcher)
         wakePhrase.addTextChangedListener(watcher)
         updatePreview()
+        checkForUpdates()
     }
 
     private fun checkForUpdates() {
