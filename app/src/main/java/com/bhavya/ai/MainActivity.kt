@@ -16,13 +16,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.bhavya.ai.data.local.AppPreferences
 import com.bhavya.ai.utils.CommandParser
-import com.bhavya.ai.utils.VoskModelManager
 import com.bhavya.ai.utils.WakeWordMatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
@@ -32,7 +26,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var assistantName: EditText
     private lateinit var wakePhrase: EditText
     private lateinit var preferences: AppPreferences
-    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var ttsReady = false
     private val requestAudio = 101
     private val requestSpeech = 102
@@ -67,7 +60,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setOnClickListener { startListening() }
         }
         status = TextView(this).apply {
-            text = "Preparing offline speech model..."
+            text = "Ready. Tap Speak and say your wake phrase followed by a command."
             textSize = 16f
         }
 
@@ -83,20 +76,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         assistantName.addTextChangedListener(watcher)
         wakePhrase.addTextChangedListener(watcher)
         updatePreview()
-        prepareOfflineModel()
-    }
-
-    private fun prepareOfflineModel() {
-        status.text = "Downloading offline English speech model. Keep internet connected..."
-        activityScope.launch {
-            val ready = VoskModelManager.ensureModelAvailable(this@MainActivity)
-            if (isFinishing || isDestroyed) return@launch
-            status.text = if (ready) {
-                "Offline English speech model downloaded and validated. Background wake-word listening is not active yet."
-            } else {
-                "Offline model setup failed. Check internet/storage and reopen the app to retry."
-            }
-        }
     }
 
     private fun updatePreview() {
@@ -204,7 +183,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
-        activityScope.cancel()
         if (::tts.isInitialized) {
             tts.stop()
             tts.shutdown()
