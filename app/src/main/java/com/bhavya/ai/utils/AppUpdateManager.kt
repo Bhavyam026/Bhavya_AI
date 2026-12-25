@@ -47,7 +47,7 @@ object AppUpdateManager {
                     manifest.getString("apkUrl"),
                     manifest.getString("sha256").lowercase()
                 )
-                val installed = context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+                val installed = context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong()
                 if (update.versionCode <= installed) mainHandler.post { callback.onUpToDate() }
                 else mainHandler.post { callback.onUpdateAvailable(update) }
             } catch (e: Exception) {
