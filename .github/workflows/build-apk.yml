@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -71,3 +71,14 @@ jobs:
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      - name: Publish signed APK as GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Bhavya AI Build ${{ github.run_number }}
+          body: |
+            Automated Android APK build from the main branch.
+            The signed release APK is attached below.
+          files: app/build/outputs/apk/release/app-release.apk
+          make_latest: true
