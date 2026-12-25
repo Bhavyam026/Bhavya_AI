@@ -179,7 +179,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     @Deprecated("Retained for broad device compatibility in this starter.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == requestInstallPermission) {\n            pendingUpdateFile?.let { installDownloadedUpdate(it) }\n            return\n        }\n        if (requestCode == requestSpeech && resultCode == RESULT_OK) {
+        if (requestCode == requestInstallPermission) {
+            pendingUpdateFile?.let { installDownloadedUpdate(it) }
+            return
+        }
+        if (requestCode == requestSpeech && resultCode == RESULT_OK) {
             val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             if (spoken.isBlank()) {
                 status.text = "I didn't catch that."
