@@ -94,5 +94,7 @@ jobs:
           body: |
             Automated Android APK build from the main branch.
             The signed release APK is attached below.
-          files: |\n            app/build/outputs/apk/release/app-release.apk\n            latest.json
+          files: |
+            app/build/outputs/apk/release/app-release.apk
+            latest.json
           make_latest: true
