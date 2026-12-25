@@ -4,6 +4,12 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import android.app.AlertDialog
+import java.io.File
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
@@ -15,6 +21,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.bhavya.ai.data.local.AppPreferences
+import com.bhavya.ai.utils.AppUpdateManager
+import com.bhavya.ai.utils.AvailableAppUpdate
 import com.bhavya.ai.utils.CommandParser
 import com.bhavya.ai.utils.WakeWordMatcher
 import java.util.Locale
@@ -29,6 +37,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private val requestAudio = 101
     private val requestSpeech = 102
+    private val requestInstallPermission = 103
+    private var pendingUpdateFile: File? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,12 +69,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "Speak"
             setOnClickListener { startListening() }
         }
+        val checkUpdates = Button(this).apply {
+            text = "Check for app updates"
+            setOnClickListener { checkForUpdates() }
+        }
         status = TextView(this).apply {
             text = "Ready. Tap Speak and say your wake phrase followed by a command."
             textSize = 16f
         }
 
-        listOf(heading, nameLabel, assistantName, phraseLabel, wakePhrase, preview, save, listen, status)
+        listOf(heading, nameLabel, assistantName, phraseLabel, wakePhrase, preview, save, listen, checkUpdates, status)
             .forEach(layout::addView)
         setContentView(layout)
 
@@ -76,6 +90,52 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         assistantName.addTextChangedListener(watcher)
         wakePhrase.addTextChangedListener(watcher)
         updatePreview()
+    }
+
+    private fun checkForUpdates() {
+        AppUpdateManager.check(this, object : AppUpdateManager.Callback {
+            override fun onStatus(message: String) { status.text = message }
+            override fun onUpToDate() { status.text = "Bhavya AI is already up to date." }
+            override fun onError(message: String) { status.text = "Update check failed: $message" }
+            override fun onDownloaded(file: File) {
+                status.text = "Update downloaded and verified."
+                pendingUpdateFile = file
+                installDownloadedUpdate(file)
+            }
+            override fun onUpdateAvailable(update: AvailableAppUpdate) {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Update available")
+                    .setMessage("Bhavya AI ${update.versionName} is available. Download and install it now?")
+                    .setNegativeButton("Later", null)
+                    .setPositiveButton("Download") { _, _ ->
+                        AppUpdateManager.download(update, this@MainActivity, this)
+                    }
+                    .show()
+            }
+        })
+    }
+
+    private fun installDownloadedUpdate(file: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            status.text = "Allow Bhavya AI to install updates, then return to the app."
+            val settingsIntent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName")
+            )
+            startActivityForResult(settingsIntent, requestInstallPermission)
+            return
+        }
+        try {
+            val apkUri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(installIntent)
+            status.text = "Android installer opened. Confirm the update to finish."
+        } catch (e: Exception) {
+            status.text = "Could not open installer: ${e.message}"
+        }
     }
 
     private fun updatePreview() {
@@ -119,7 +179,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     @Deprecated("Retained for broad device compatibility in this starter.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == requestSpeech && resultCode == RESULT_OK) {
+        if (requestCode == requestInstallPermission) {\n            pendingUpdateFile?.let { installDownloadedUpdate(it) }\n            return\n        }\n        if (requestCode == requestSpeech && resultCode == RESULT_OK) {
             val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             if (spoken.isBlank()) {
                 status.text = "I didn't catch that."
