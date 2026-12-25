@@ -2,7 +2,7 @@ package com.bhavya.ai.utils
 
 import android.content.Context
 import android.util.Log
-import com.alphacephei.vosk.Model
+import org.vosk.Model
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
