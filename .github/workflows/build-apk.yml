@@ -72,6 +72,7 @@ jobs:
           # GitHub-hosted Linux runners do not expose /dev/kvm to the job.
           # Ask the Android emulator to use its supported TCG software backend.
           ANDROID_I_WANT_MY_TCG: "yes"
+          GH_TOKEN: ${{ github.token }}
         with:
           api-level: 35
           target: google_apis
