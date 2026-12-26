@@ -88,10 +88,9 @@ jobs:
           disable-animations: false
           script: |
             set -euo pipefail
-            gh release download build-27 \
-              --repo Bhavyam026/Bhavya_AI \
-              --pattern app-release.apk \
-              --dir /tmp
+            curl --fail --location --retry 3 --retry-delay 2 \
+              --output /tmp/app-release.apk \
+              https://github.com/Bhavyam026/Bhavya_AI/releases/download/build-27/app-release.apk
             test -s /tmp/app-release.apk
             mv /tmp/app-release.apk /tmp/bhavya-ai-build-27.apk
             adb install /tmp/bhavya-ai-build-27.apk
