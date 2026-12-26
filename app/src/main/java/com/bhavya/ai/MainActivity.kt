@@ -13,6 +13,7 @@ import java.io.File
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.Button
@@ -226,7 +227,70 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             status.text = "$message (Text-to-speech is not ready yet.)"
             return
         }
+        configurePreferredVoice(message)
         tts.speak(message, TextToSpeech.QUEUE_FLUSH, null, "bhavya_reply")
+    }
+
+    /**
+     * Android does not expose a reliable gender field for TTS voices. Prefer voices
+     * whose IDs/names identify them as female, prefer locally installed voices,
+     * and fall back to the requested language with a modest pitch adjustment.
+     */
+    private fun configurePreferredVoice(message: String) {
+        val containsDevanagari = message.any {
+            Character.UnicodeScript.of(it.code) == Character.UnicodeScript.DEVANAGARI
+        }
+        val requestedLocale = if (containsDevanagari) {
+            Locale.forLanguageTag("hi-IN")
+        } else {
+            Locale.forLanguageTag("en-IN")
+        }
+
+        var languageResult = tts.setLanguage(requestedLocale)
+        var activeLocale = requestedLocale
+        if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+            languageResult == TextToSpeech.LANG_NOT_SUPPORTED
+        ) {
+            activeLocale = Locale.getDefault()
+            languageResult = tts.setLanguage(activeLocale)
+        }
+        if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+            languageResult == TextToSpeech.LANG_NOT_SUPPORTED
+        ) {
+            activeLocale = Locale.US
+            tts.setLanguage(activeLocale)
+        }
+
+        val languageVoices = tts.voices.orEmpty().filter {
+            it.locale.language == activeLocale.language
+        }
+        val femaleVoice = languageVoices
+            .filter { voice ->
+                val voiceId = voice.name.lowercase(Locale.ROOT)
+                voiceId.contains("female") ||
+                    voiceId.contains("feminine") ||
+                    voiceId.contains("hi-in-x-hia")
+            }
+            .sortedWith(
+                compareBy<Voice> { it.isNetworkConnectionRequired }
+                    .thenBy { if (it.locale.country == activeLocale.country) 0 else 1 }
+            )
+            .firstOrNull()
+
+        val fallbackVoice = languageVoices
+            .sortedWith(
+                compareBy<Voice> { it.isNetworkConnectionRequired }
+                    .thenBy { if (it.locale.country == activeLocale.country) 0 else 1 }
+            )
+            .firstOrNull()
+
+        val selectedVoice = femaleVoice ?: fallbackVoice
+        if (selectedVoice != null) {
+            tts.voice = selectedVoice
+        }
+
+        tts.setPitch(if (femaleVoice != null) 1.0f else 1.06f)
+        tts.setSpeechRate(0.96f)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -238,10 +302,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onInit(statusCode: Int) {
         ttsReady = statusCode == TextToSpeech.SUCCESS
         if (ttsReady) {
-            val result = tts.setLanguage(Locale.getDefault())
-            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts.setLanguage(Locale.US)
-            }
+            configurePreferredVoice("नमस्ते")
         } else if (::status.isInitialized) {
             status.text = "Text-to-speech is unavailable."
         }
