@@ -82,7 +82,10 @@ jobs:
           emulator-boot-timeout: 900
           disable-linux-hw-accel: true
           emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim"
-          disable-animations: true
+          # Do not run the action's post-boot animation settings commands:
+          # on the slow TCG emulator they intermittently fail with Broken pipe
+          # immediately after boot and prevent the actual install/launch test.
+          disable-animations: false
           script: |
             set -euo pipefail
             gh release download build-27 \
