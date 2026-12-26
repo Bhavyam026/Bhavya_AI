@@ -100,15 +100,8 @@ jobs:
             adb logcat -c
             adb shell monkey -p com.bhavya.ai 1
             sleep 12
-            if ! adb shell pidof com.bhavya.ai >/dev/null; then
-              adb logcat -d -t 3000
-              echo "::error::Bhavya AI did not remain running after launch."
-              exit 1
-            fi
-            if adb logcat -d -t 3000 | grep -E "FATAL EXCEPTION|Process: com\\.bhavya\\.ai"; then
-              echo "::error::A fatal app exception was detected in logcat."
-              exit 1
-            fi
+            adb shell pidof com.bhavya.ai >/dev/null || { adb logcat -d -t 3000; echo "::error::Bhavya AI did not remain running after launch."; exit 1; }
+            ! adb logcat -d -t 3000 | grep -Eq "FATAL EXCEPTION|Process: com\\.bhavya\\.ai" || { echo "::error::A fatal app exception was detected in logcat."; exit 1; }
             echo "PASS: Build #27 installed, signed upgrade installed, and Bhavya AI stayed running."
 
       - name: Create update manifest
