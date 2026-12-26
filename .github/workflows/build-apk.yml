@@ -66,6 +66,13 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon assembleDebug assembleRelease
 
+      - name: Download stable Build 27 APK for upgrade test
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 --output /tmp/bhavya-ai-build-27.apk "https://github.com/Bhavyam026/Bhavya_AI/releases/download/build-27/app-release.apk"
+          test -s /tmp/bhavya-ai-build-27.apk
+
       - name: Install and launch signed APK in Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -88,11 +95,6 @@ jobs:
           disable-animations: false
           script: |
             set -euo pipefail
-            curl --fail --location --retry 3 --retry-delay 2 \
-              --output /tmp/app-release.apk \
-              https://github.com/Bhavyam026/Bhavya_AI/releases/download/build-27/app-release.apk
-            test -s /tmp/app-release.apk
-            mv /tmp/app-release.apk /tmp/bhavya-ai-build-27.apk
             adb install /tmp/bhavya-ai-build-27.apk
             adb install -r app/build/outputs/apk/release/app-release.apk
             adb logcat -c
