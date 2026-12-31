@@ -40,12 +40,12 @@ object CommandParser {
                 true
             }
 
-            normalized.contains("set alarm") || normalized.contains("create alarm") -> {
+            normalized.contains("set alarm") || normalized.contains("create alarm") ||\n                normalized.contains("अलार्म लगाओ") || normalized.contains("अलार्म सेट करो") -> {
                 setAlarm(context, normalized, speak)
             }
 
             normalized == "open chrome" || normalized == "launch chrome" ||
-                normalized == "open google chrome" -> {
+                normalized == "open google chrome" || normalized.contains("क्रोम खोलो") -> {
                 openApp(context, "com.android.chrome", "Chrome", speak)
                 true
             }
@@ -82,7 +82,7 @@ object CommandParser {
             }
 
             normalized == "open settings" || normalized == "go to settings" ||
-                normalized == "launch settings" -> {
+                normalized == "launch settings" || normalized.contains("सेटिंग्स खोलो") -> {
                 if (isDeviceLocked(context)) {
                     speak("Your phone is locked. Please unlock it to open Settings.")
                 } else {
