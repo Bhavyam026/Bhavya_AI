@@ -173,6 +173,9 @@ class BhavyaWakeWordService : Service(), TextToSpeech.OnInitListener {
                     }
                 }
             }
+        } catch (error: LinkageError) {
+            Log.e(TAG, "Vosk native library could not be loaded", error)
+            updateNotification("Vosk native library is incompatible with this device. Listening stopped safely.")
         } catch (error: Exception) {
             Log.e(TAG, "Offline voice service stopped", error)
             updateNotification("Voice service stopped: ${error.message ?: "initialization error"}")
