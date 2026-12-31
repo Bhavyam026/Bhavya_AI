@@ -64,4 +64,7 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
+    // Vosk Android runtime and its Android-native JNA bridge.
+    implementation("net.java.dev.jna:jna:5.18.1@aar")
+    implementation("com.alphacephei:vosk-android:0.3.75@aar")
 }
