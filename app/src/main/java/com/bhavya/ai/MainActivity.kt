@@ -155,8 +155,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun updatePreview() {
-        val name = assistantName.text.toString().trim().ifBlank { "Bhavya" }
-        val phrase = wakePhrase.text.toString().trim().ifBlank { "Hey Bhavya" }
+        val name = assistantName.text.toString().trim().ifBlank { "Bhavya AI" }
+        val phrase = wakePhrase.text.toString().trim().ifBlank { "Hey Gemi" }
         preview.text = "Assistant: $name\nPreferred wake phrase: $phrase\nUse Start Hey Gemi to enable offline background listening."
     }
 
