@@ -116,7 +116,7 @@ object VoskModelManager {
                 entries++
                 if (entries > 20_000) throw IllegalStateException("Model archive has too many files.")
 
-                val name = entry.name.replace('\\\\', '/')
+                val name = entry.name.replace('\\', '/')
                 if (name.startsWith("/") || name.split('/').any { it == ".." }) {
                     throw IllegalStateException("Unsafe path found in model archive.")
                 }
