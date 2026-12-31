@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.content.ContextCompat
 import android.app.AlertDialog
 import java.io.File
 import android.os.Bundle
@@ -26,6 +27,7 @@ import com.bhavya.ai.utils.AppUpdateManager
 import com.bhavya.ai.utils.AvailableAppUpdate
 import com.bhavya.ai.utils.CommandParser
 import com.bhavya.ai.utils.WakeWordMatcher
+import com.bhavya.ai.speech.BhavyaWakeWordService
 import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
@@ -39,6 +41,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val requestAudio = 101
     private val requestSpeech = 102
     private val requestInstallPermission = 103
+    private val requestWakePermissions = 104
     private var pendingUpdateFile: File? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,6 +69,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "Save preferences"
             setOnClickListener { savePreferences() }
         }
+        val startWakeWord = Button(this).apply {
+            text = "Start Hey Gemi (background listening)"
+            setOnClickListener { requestWakeWordPermissions() }
+        }
+        val stopWakeWord = Button(this).apply {
+            text = "Stop background listening"
+            setOnClickListener {
+                stopService(Intent(this@MainActivity, BhavyaWakeWordService::class.java))
+                status.text = "Background listening stopped."
+            }
+        }
         val listen = Button(this).apply {
             text = "Speak"
             setOnClickListener { startListening() }
@@ -79,7 +93,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 16f
         }
 
-        listOf(heading, nameLabel, assistantName, phraseLabel, wakePhrase, preview, save, listen, checkUpdates, status)
+        listOf(heading, nameLabel, assistantName, phraseLabel, wakePhrase, preview, save, startWakeWord, stopWakeWord, listen, checkUpdates, status)
             .forEach(layout::addView)
         setContentView(layout)
 
@@ -143,7 +157,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun updatePreview() {
         val name = assistantName.text.toString().trim().ifBlank { "Bhavya" }
         val phrase = wakePhrase.text.toString().trim().ifBlank { "Hey Bhavya" }
-        preview.text = "Assistant: $name\nPreferred wake phrase: $phrase\nNote: Background wake-word detection is not active yet."
+        preview.text = "Assistant: $name\nPreferred wake phrase: $phrase\nUse Start Hey Gemi to enable offline background listening."
     }
 
     private fun savePreferences() {
@@ -155,9 +169,38 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         preferences.setAssistantName(name)
         preferences.setWakePhrase(phrase)
-        status.text = "Preferences saved. Always-on wake-word detection is not active yet."
+        status.text = "Preferences saved. Start Hey Gemi to use background listening."
         Toast.makeText(this, "Assistant preferences saved.", Toast.LENGTH_SHORT).show()
         updatePreview()
+    }
+
+    private fun requestWakeWordPermissions() {
+        val permissions = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
+            (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+        ) {
+            requestPermissions(permissions.toTypedArray(), requestWakePermissions)
+        } else {
+            startWakeWordService()
+        }
+    }
+
+    private fun startWakeWordService() {
+        try {
+            val serviceIntent = Intent(this, BhavyaWakeWordService::class.java).apply {
+                action = BhavyaWakeWordService.ACTION_START
+            }
+            ContextCompat.startForegroundService(this, serviceIntent)
+            status.text = "Starting Hey Gemi. The first setup downloads the offline Hindi model."
+        } catch (error: Exception) {
+            status.text = "Could not start Hey Gemi: ${error.message}"
+        }
     }
 
     private fun startListening() {
@@ -295,8 +338,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == requestAudio && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startListening()
-        else if (requestCode == requestAudio) status.text = "Microphone permission is required for speech input."
+        if (requestCode == requestAudio && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            startListening()
+        } else if (requestCode == requestAudio) {
+            status.text = "Microphone permission is required for speech input."
+        } else if (requestCode == requestWakePermissions) {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                startWakeWordService()
+            } else {
+                status.text = "Microphone permission is required for Hey Gemi."
+            }
+        }
     }
 
     override fun onInit(statusCode: Int) {
