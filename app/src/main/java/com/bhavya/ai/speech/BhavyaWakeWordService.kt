@@ -179,7 +179,11 @@ class BhavyaWakeWordService : Service(), TextToSpeech.OnInitListener {
         } catch (error: Exception) {
             Log.e(TAG, "Offline voice service stopped", error)
             updateNotification("Voice service stopped: ${error.message ?: "initialization error"}")
-            speak("Offline voice recognition could not start. Please open Bhavya AI and try again.")
+            if (error is java.net.UnknownHostException || error is java.net.SocketTimeoutException) {
+                speak("Internet is needed once to download the offline voice model. Connect Wi-Fi or mobile data and try again.")
+            } else {
+                speak("Offline voice recognition could not start. Please open Bhavya AI and try again.")
+            }
         } finally {
             running = false
             try { audioRecord?.stop() } catch (_: Exception) { }
