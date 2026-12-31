@@ -56,12 +56,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val heading = TextView(this).apply { text = "Bhavya AI"; textSize = 30f }
         val nameLabel = TextView(this).apply { text = "Assistant name"; textSize = 16f }
         assistantName = EditText(this).apply {
-            hint = "e.g. Jarvis"
+            hint = "Bhavya AI"
             setText(preferences.getAssistantName())
         }
         val phraseLabel = TextView(this).apply { text = "Preferred wake phrase"; textSize = 16f }
         wakePhrase = EditText(this).apply {
-            hint = "e.g. Hey Jarvis"
+            hint = "Hey Gemi"
             setText(preferences.getWakePhrase())
         }
         preview = TextView(this).apply { textSize = 14f }
@@ -89,7 +89,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setOnClickListener { checkForUpdates() }
         }
         status = TextView(this).apply {
-            text = "Ready. Tap Speak and say your wake phrase followed by a command."
+            text = "Ready. Start Hey Gemi for hands-free listening, or tap Speak to use the original voice input."
             textSize = 16f
         }
 
