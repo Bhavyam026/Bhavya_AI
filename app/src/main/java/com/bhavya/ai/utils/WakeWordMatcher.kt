@@ -25,6 +25,11 @@ object WakeWordMatcher {
         val name = normalize(assistantName)
         val candidates = buildList {
             add(normalize(preferredWakePhrase))
+            add("hey gemi")
+            add("hey jemi")
+            add("hey gemmy")
+            add("हे गेमी")
+            add("हे जेमी")
             if (name.isNotBlank()) {
                 add("hey $name")
                 add("hi $name")
