@@ -8,8 +8,8 @@ class AppPreferences(context: Context) {
         private const val PREF_NAME = "bhavya_prefs"
         private const val KEY_ASSISTANT_NAME = "assistant_name"
         private const val KEY_WAKE_PHRASE = "wake_phrase"
-        const val DEFAULT_NAME = "Bhavya"
-        const val DEFAULT_WAKE_PHRASE = "Hey Bhavya"
+        const val DEFAULT_NAME = "Bhavya AI"
+        const val DEFAULT_WAKE_PHRASE = "Hey Gemi"
     }
 
     private val prefs: SharedPreferences =
