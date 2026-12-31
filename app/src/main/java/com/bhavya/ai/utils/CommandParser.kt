@@ -2,6 +2,8 @@ package com.bhavya.ai.utils
 
 import android.content.Context
 import android.content.Intent
+import android.app.KeyguardManager
+import android.provider.MediaStore
 import android.provider.AlarmClock
 import android.provider.Settings
 import java.text.SimpleDateFormat
@@ -25,14 +27,14 @@ object CommandParser {
 
         return when {
             normalized.matches(Regex(".*\\b(time|current time)\\b.*")) ||
-                normalized.contains("what time") -> {
+                normalized.contains("what time") || normalized.contains("समय") || normalized.contains("कितने बजे") -> {
                 val time = SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())
                 speak("The current time is $time")
                 true
             }
 
             normalized.matches(Regex(".*\\b(date|today|day)\\b.*")) ||
-                normalized.contains("what is the date") -> {
+                normalized.contains("what is the date") || normalized.contains("तारीख") || normalized.contains("आज कौन सा दिन") -> {
                 val date = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date())
                 speak("Today is $date")
                 true
@@ -48,18 +50,48 @@ object CommandParser {
                 true
             }
 
-            normalized == "open whatsapp" || normalized == "launch whatsapp" -> {
+            normalized == "open whatsapp" || normalized == "launch whatsapp" ||
+                normalized.contains("व्हाट्सएप खोलो") || normalized.contains("ओपन व्हाट्सएप") ||
+                normalized.contains("व्हाट्सएप ओपन करो") -> {
                 openApp(context, "com.whatsapp", "WhatsApp", speak)
+                true
+            }
+
+            normalized == "open youtube" || normalized == "launch youtube" ||
+                normalized.contains("यूट्यूब खोलो") || normalized.contains("ओपन यूट्यूब") -> {
+                openApp(context, "com.google.android.youtube", "YouTube", speak)
+                true
+            }
+
+            normalized == "open camera" || normalized == "launch camera" ||
+                normalized.contains("कैमरा खोलो") || normalized.contains("ओपन कैमरा") -> {
+                if (isDeviceLocked(context)) {
+                    speak("Your phone is locked. Please unlock it to open Camera.")
+                } else {
+                    try {
+                        context.startActivity(
+                            Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                        speak("Opening Camera")
+                    } catch (_: Exception) {
+                        speak("I could not open Camera.")
+                    }
+                }
                 true
             }
 
             normalized == "open settings" || normalized == "go to settings" ||
                 normalized == "launch settings" -> {
-                try {
-                    context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    speak("Opening Settings")
-                } catch (_: Exception) {
-                    speak("I could not open Settings.")
+                if (isDeviceLocked(context)) {
+                    speak("Your phone is locked. Please unlock it to open Settings.")
+                } else {
+                    try {
+                        context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        speak("Opening Settings")
+                    } catch (_: Exception) {
+                        speak("I could not open Settings.")
+                    }
                 }
                 true
             }
@@ -71,6 +103,8 @@ object CommandParser {
                     .trim()
                 if (query.isBlank()) {
                     speak("What should I search for?")
+                } else if (isDeviceLocked(context)) {
+                    speak("Your phone is locked. Please unlock it to search the web.")
                 } else {
                     try {
                         val intent = Intent(Intent.ACTION_WEB_SEARCH).apply {
@@ -90,7 +124,16 @@ object CommandParser {
         }
     }
 
+    private fun isDeviceLocked(context: Context): Boolean {
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        return keyguard.isKeyguardLocked
+    }
+
     private fun openApp(context: Context, packageName: String, label: String, speak: (String) -> Unit) {
+        if (isDeviceLocked(context)) {
+            speak("Your phone is locked. Please unlock it to open $label.")
+            return
+        }
         try {
             val intent = context.packageManager.getLaunchIntentForPackage(packageName)
             if (intent == null) {
