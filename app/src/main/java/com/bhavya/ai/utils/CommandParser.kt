@@ -40,7 +40,8 @@ object CommandParser {
                 true
             }
 
-            normalized.contains("set alarm") || normalized.contains("create alarm") ||\n                normalized.contains("अलार्म लगाओ") || normalized.contains("अलार्म सेट करो") -> {
+            normalized.contains("set alarm") || normalized.contains("create alarm") ||
+                normalized.contains("अलार्म लगाओ") || normalized.contains("अलार्म सेट करो") -> {
                 setAlarm(context, normalized, speak)
             }
 
