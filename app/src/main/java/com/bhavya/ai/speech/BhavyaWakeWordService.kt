@@ -18,7 +18,6 @@ import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.bhavya.ai.MainActivity
-import com.bhavya.ai.R
 import com.bhavya.ai.data.local.AppPreferences
 import com.bhavya.ai.utils.CommandParser
 import org.json.JSONObject
@@ -198,8 +197,7 @@ class BhavyaWakeWordService : Service(), TextToSpeech.OnInitListener {
         val aliases = listOf(
             preferredPhrase.lowercase(Locale.ROOT),
             "hey gemi", "hey jemi", "hey gemmy", "hey gemy",
-            "हे गेमी", "हे जेमी", "हे गेमी", "हे जीमी",
-            "हे गेमी", "हे जेमी"
+            "हे गेमी", "हे जेमी", "हे जीमी"
         ).distinct().sortedByDescending { it.length }
 
         for (alias in aliases) {
@@ -291,11 +289,19 @@ class BhavyaWakeWordService : Service(), TextToSpeech.OnInitListener {
             PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         )
+        val stopIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, BhavyaWakeWordService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("Bhavya AI • Hey Gemi")
             .setContentText(message)
             .setContentIntent(openApp)
+            .addAction(android.R.drawable.ic_media_pause, "Stop", stopIntent)
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
